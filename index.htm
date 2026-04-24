@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金權政治資料平台</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: "Noto Sans TC", sans-serif;
+    background: #0d0d0d;
+    color: #f5f5f5;
+}
+
+:root {
+    --gold: #d4af37;
+    --card: #1a1a1a;
+}
+
+/* HERO */
+.hero {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: black;
+    text-align: center;
+}
+
+.hero h1 {
+    font-size: 3rem;
+    color: var(--gold);
+}
+
+.search-box {
+    display: flex;
+    gap: 10px;
+}
+
+input {
+    padding: 12px;
+    width: 250px;
+}
+
+button {
+    padding: 12px 20px;
+    background: var(--gold);
+    border: none;
+    cursor: pointer;
+}
+
+/* Results */
+#results {
+    display: none;
+    padding: 40px 10%;
+}
+
+.result-item {
+    background: var(--card);
+    margin-bottom: 20px;
+    padding: 20px;
+    border-left: 3px solid var(--gold);
+}
+
+.summary {
+    color: var(--gold);
+    margin-bottom: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Landing -->
+<div id="landing">
+    <div class="hero">
+        <h1>金權政治資料平台</h1>
+
+        <div class="search-box">
+            <input id="searchInput" placeholder="搜尋關鍵字...">
+            <button onclick="search()">搜尋</button>
+        </div>
+    </div>
+</div>
+
+<!-- Results -->
+<div id="results">
+    <button onclick="back()">← 返回</button>
+    <h2>搜尋結果</h2>
+    <div class="summary">共 <span id="count"></span> 筆</div>
+    <div id="list"></div>
+</div>
+
+<script>
+let rawData = [];
+let headers = [];
+
+// 🔥 讀取 CSV
+fetch("2016.csv")
+.then(res => res.text())
+.then(text => {
+    const rows = text.split("\n").map(r => r.split(","));
+    headers = rows[0];
+    rawData = rows.slice(1).map(r => {
+        let obj = {};
+        headers.forEach((h, i) => {
+            obj[h] = r[i];
+        });
+        return obj;
+    });
+    console.log("CSV loaded", rawData);
+});
+
+// 🔍 搜尋
+function search(){
+    const keyword = document.getElementById("searchInput").value;
+
+    const result = rawData.filter(row =>
+        Object.values(row).some(v => v && v.includes(keyword))
+    );
+
+    render(result);
+
+    document.getElementById("landing").style.display = "none";
+    document.getElementById("results").style.display = "block";
+}
+
+// 🧾 顯示結果
+function render(data){
+    const list = document.getElementById("list");
+    list.innerHTML = "";
+
+    document.getElementById("count").innerText = data.length;
+
+    data.forEach(d=>{
+        list.innerHTML += `
+        <div class="result-item">
+            <h3>${d[headers[0]] || "無標題"}</h3>
+            <p>${headers[1]}：${d[headers[1]]}</p>
+            <p>${headers[2]}：${d[headers[2]]}</p>
+        </div>
+        `;
+    });
+}
+
+// 返回
+function back(){
+    document.getElementById("landing").style.display = "block";
+    document.getElementById("results").style.display = "none";
+}
+</script>
+
+</body>
+</html>
